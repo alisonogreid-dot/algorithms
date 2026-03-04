@@ -1,0 +1,1442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>How Machines Learned to Think — Algorithms</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0e0e0e;
+    --paper: #f5f0e8;
+    --warm-mid: #e8e0d0;
+    --accent: #c8451a;
+    --accent2: #2a5f8f;
+    --gold: #c9922a;
+    --muted: #6b6358;
+    --tab-bg: #1a1612;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 17px;
+    line-height: 1.7;
+  }
+
+  /* ── NAV TABS ── */
+  nav {
+    background: var(--tab-bg);
+    display: flex;
+    gap: 0;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    border-bottom: 2px solid var(--accent);
+  }
+  .tab-btn {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #888;
+    background: none;
+    border: none;
+    padding: 14px 22px;
+    cursor: pointer;
+    transition: color 0.2s, background 0.2s;
+    border-right: 1px solid #2a2520;
+  }
+  .tab-btn:hover { color: var(--paper); }
+  .tab-btn.active {
+    color: var(--paper);
+    background: var(--accent);
+  }
+
+  /* ── TAB PANELS ── */
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* ── HERO ── */
+  .hero {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 80px 60px 60px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 400px; height: 400px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(200,69,26,0.15) 0%, transparent 70%);
+  }
+  .hero-eyebrow {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 20px;
+  }
+  .hero h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(36px, 5vw, 64px);
+    line-height: 1.05;
+    max-width: 700px;
+    margin-bottom: 28px;
+  }
+  .hero h1 em {
+    font-style: italic;
+    color: var(--gold);
+  }
+  .hero-sub {
+    font-size: 18px;
+    color: #aaa;
+    max-width: 600px;
+    line-height: 1.6;
+  }
+
+  /* ── MINSKY QUOTE BLOCK ── */
+  .minsky-block {
+    background: var(--accent);
+    color: white;
+    padding: 60px;
+    position: relative;
+  }
+  .minsky-block blockquote {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(22px, 3vw, 34px);
+    line-height: 1.3;
+    max-width: 780px;
+    font-style: italic;
+  }
+  .minsky-block blockquote::before {
+    content: '\201C';
+    font-size: 100px;
+    line-height: 0;
+    vertical-align: -40px;
+    margin-right: 8px;
+    opacity: 0.4;
+  }
+  .quote-meta {
+    margin-top: 28px;
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    letter-spacing: 0.06em;
+    opacity: 0.8;
+  }
+  .tension-banner {
+    background: #fdf8f0;
+    border-left: 4px solid var(--gold);
+    padding: 20px 28px;
+    margin-top: 0;
+    font-size: 15px;
+    color: var(--muted);
+  }
+  .tension-banner strong { color: var(--ink); }
+
+  /* ── CONTENT SECTIONS ── */
+  .content-wrap {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 0 40px;
+  }
+
+  section.module {
+    padding: 64px 0;
+    border-bottom: 1px solid var(--warm-mid);
+  }
+
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 10px;
+  }
+
+  h2 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(26px, 3.5vw, 40px);
+    line-height: 1.15;
+    margin-bottom: 20px;
+  }
+  h3 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+    margin: 36px 0 12px;
+  }
+  p { margin-bottom: 18px; color: #222; }
+
+  /* ── CONCEPT CARDS ── */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin: 32px 0;
+  }
+  .concept-card {
+    border: 1.5px solid var(--warm-mid);
+    border-radius: 4px;
+    padding: 28px;
+    position: relative;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .concept-card:hover {
+    border-color: var(--accent);
+    box-shadow: 4px 4px 0 var(--accent);
+  }
+  .concept-card.symbolic { border-top: 4px solid var(--accent2); }
+  .concept-card.neural { border-top: 4px solid var(--accent); }
+  .card-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .card-tag.blue { color: var(--accent2); }
+  .card-tag.red { color: var(--accent); }
+  .concept-card h3 { margin-top: 0; font-size: 20px; }
+  .concept-card .metaphor {
+    background: var(--warm-mid);
+    border-radius: 3px;
+    padding: 12px 16px;
+    font-size: 14px;
+    margin: 14px 0;
+    font-style: italic;
+    color: var(--muted);
+  }
+  .concept-card .metaphor strong { color: var(--ink); font-style: normal; }
+  .pro-con { margin-top: 14px; font-size: 14px; }
+  .pro-con span { display: block; margin-bottom: 5px; }
+  .pro { color: #2a7a3a; }
+  .con { color: var(--accent); }
+
+  /* ── TIMELINE ── */
+  .timeline {
+    position: relative;
+    margin: 40px 0;
+    padding-left: 32px;
+  }
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 10px; top: 0; bottom: 0;
+    width: 2px;
+    background: linear-gradient(to bottom, var(--accent2), var(--accent));
+  }
+  .tl-item {
+    position: relative;
+    margin-bottom: 0;
+    cursor: pointer;
+  }
+  .tl-dot {
+    position: absolute;
+    left: -28px;
+    top: 18px;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--paper);
+    border: 2.5px solid var(--accent2);
+    transition: background 0.2s, border-color 0.2s, transform 0.2s;
+    z-index: 2;
+  }
+  .tl-item.winter .tl-dot { border-color: #666; }
+  .tl-item.breakthrough .tl-dot { border-color: var(--accent); }
+  .tl-header {
+    padding: 16px 20px;
+    border-radius: 4px;
+    transition: background 0.2s;
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+  }
+  .tl-header:hover { background: var(--warm-mid); }
+  .tl-year {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--accent2);
+    min-width: 42px;
+    flex-shrink: 0;
+  }
+  .tl-item.winter .tl-year { color: #888; }
+  .tl-item.breakthrough .tl-year { color: var(--accent); }
+  .tl-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 18px;
+    flex: 1;
+  }
+  .tl-toggle {
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    color: var(--muted);
+    transition: transform 0.2s;
+    flex-shrink: 0;
+  }
+  .tl-item.open .tl-toggle { transform: rotate(45deg); }
+  .tl-item.open .tl-dot {
+    background: var(--accent2);
+    transform: scale(1.3);
+  }
+  .tl-item.open.breakthrough .tl-dot { background: var(--accent); border-color: var(--accent); }
+  .tl-body {
+    display: none;
+    padding: 0 20px 24px 20px;
+    font-size: 15px;
+    line-height: 1.65;
+    color: #333;
+  }
+  .tl-item.open .tl-body { display: block; }
+  .tl-body p { margin-bottom: 12px; }
+  .tl-body .tag {
+    display: inline-block;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 2px;
+    margin-bottom: 12px;
+  }
+  .tag-pioneer { background: #ddeeff; color: var(--accent2); }
+  .tag-winter { background: #eee; color: #666; }
+  .tag-breakthrough { background: #fde8e0; color: var(--accent); }
+  .tag-rebel { background: #fff3dc; color: var(--gold); }
+
+  /* ── ELIZA SECTION ── */
+  .eliza-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.4fr;
+    gap: 40px;
+    align-items: start;
+    margin: 32px 0;
+  }
+  .eliza-demo {
+    background: #1a2a1a;
+    color: #7fff7f;
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    padding: 24px;
+    border-radius: 4px;
+    line-height: 1.8;
+  }
+  .eliza-demo .eliza-line { color: #aafaaa; }
+  .eliza-demo .user-line { color: #ffffaa; }
+  .eliza-demo .prompt { color: #7f7f7f; }
+  .eliza-verdict {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin: 20px 0;
+  }
+  .verdict-box {
+    padding: 16px;
+    border-radius: 4px;
+    font-size: 14px;
+  }
+  .verdict-box.good { background: #eafaea; border-left: 3px solid #2a7a3a; }
+  .verdict-box.bad { background: #faeaea; border-left: 3px solid var(--accent); }
+  .verdict-box strong { display: block; margin-bottom: 6px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; }
+
+  /* ── BITTER LESSON ── */
+  .bitter-block {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 48px;
+    border-radius: 4px;
+    margin: 36px 0;
+    position: relative;
+  }
+  .bitter-block blockquote {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(18px, 2.5vw, 26px);
+    line-height: 1.4;
+    font-style: italic;
+    margin-bottom: 24px;
+  }
+  .bitter-block .attribution {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    color: #aaa;
+  }
+  .bitter-block a {
+    color: var(--gold);
+    text-decoration: none;
+    border-bottom: 1px solid rgba(201,146,42,0.4);
+    padding-bottom: 1px;
+    transition: border-color 0.2s;
+  }
+  .bitter-block a:hover { border-color: var(--gold); }
+  .why-bitter {
+    background: rgba(201,146,42,0.12);
+    border-left: 3px solid var(--gold);
+    padding: 16px 20px;
+    margin-top: 20px;
+    font-size: 14px;
+    color: #ccc;
+    border-radius: 0 3px 3px 0;
+  }
+
+  /* ── RESEARCHER CARDS ── */
+  .researchers-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 20px;
+    margin: 32px 0;
+  }
+  .researcher-card {
+    border: 1.5px solid var(--warm-mid);
+    border-radius: 4px;
+    overflow: hidden;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .researcher-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+  }
+  .researcher-img {
+    width: 100%;
+    height: 180px;
+    object-fit: cover;
+    object-position: top;
+    background: var(--warm-mid);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 48px;
+  }
+  .researcher-info { padding: 18px; }
+  .researcher-info h4 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 18px;
+    margin-bottom: 4px;
+  }
+  .researcher-info .years {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    margin-bottom: 10px;
+  }
+  .researcher-info p { font-size: 13px; margin-bottom: 12px; color: #444; }
+  .researcher-links { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 2px;
+    text-decoration: none;
+    letter-spacing: 0.06em;
+    transition: background 0.15s, color 0.15s;
+  }
+  .chip-red { background: #fde8e0; color: var(--accent); }
+  .chip-blue { background: #ddeeff; color: var(--accent2); }
+  .chip-red:hover { background: var(--accent); color: white; }
+  .chip-blue:hover { background: var(--accent2); color: white; }
+
+  /* ── VIDEO GRID ── */
+  .video-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 20px;
+    margin: 32px 0;
+  }
+  .video-card {
+    text-decoration: none;
+    color: var(--ink);
+    border: 1.5px solid var(--warm-mid);
+    border-radius: 4px;
+    overflow: hidden;
+    display: block;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .video-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+  }
+  .video-thumb {
+    position: relative;
+    width: 100%;
+    padding-top: 56.25%;
+    overflow: hidden;
+    background: #222;
+  }
+  .video-thumb img {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    object-fit: cover;
+    transition: opacity 0.2s;
+  }
+  .video-card:hover .video-thumb img { opacity: 0.85; }
+  .play-btn {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 48px; height: 48px;
+    background: rgba(200,69,26,0.9);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.2s, transform 0.2s;
+  }
+  .video-card:hover .play-btn {
+    background: var(--accent);
+    transform: translate(-50%, -50%) scale(1.1);
+  }
+  .play-btn svg { width: 18px; height: 18px; fill: white; margin-left: 3px; }
+  .video-meta { padding: 16px; }
+  .video-meta .channel {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .video-meta h4 { font-size: 15px; line-height: 1.35; font-weight: 600; margin-bottom: 6px; }
+  .video-meta p { font-size: 13px; color: #555; margin: 0; }
+
+  /* ── READINGS ── */
+  .reading-list { margin: 24px 0; }
+  .reading-item {
+    display: flex;
+    gap: 16px;
+    padding: 18px 0;
+    border-bottom: 1px solid var(--warm-mid);
+    text-decoration: none;
+    color: var(--ink);
+    align-items: flex-start;
+    transition: padding-left 0.15s;
+  }
+  .reading-item:hover { padding-left: 6px; }
+  .reading-icon {
+    font-size: 22px;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .reading-info {}
+  .reading-info .source {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .reading-info h4 { font-size: 16px; margin-bottom: 4px; font-weight: 600; }
+  .reading-info p { font-size: 13px; color: #555; margin: 0; }
+
+  /* ── PAMPHLET TAB ── */
+  .pamphlet-wrap {
+    max-width: 720px;
+    margin: 60px auto;
+    padding: 0 40px;
+  }
+  .pamphlet-header {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 40px;
+    border-radius: 4px 4px 0 0;
+    margin-bottom: 0;
+  }
+  .pamphlet-header .eyebrow {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 12px;
+  }
+  .pamphlet-header h2 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 32px;
+    margin-bottom: 12px;
+  }
+  .pamphlet-header p { color: #bbb; font-size: 15px; margin: 0; }
+  .pamphlet-body {
+    background: white;
+    border: 1.5px solid var(--warm-mid);
+    border-top: none;
+    padding: 40px;
+    border-radius: 0 0 4px 4px;
+  }
+  .prompt-box {
+    background: #fdf8f0;
+    border-left: 4px solid var(--gold);
+    padding: 24px 28px;
+    margin: 24px 0;
+    border-radius: 0 4px 4px 0;
+  }
+  .prompt-box h3 { font-size: 18px; margin-bottom: 10px; margin-top: 0; }
+  .prompt-box p { font-size: 15px; margin-bottom: 10px; }
+  .prompt-box ul { padding-left: 20px; font-size: 15px; }
+  .prompt-box ul li { margin-bottom: 6px; }
+  .requirements {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin: 24px 0;
+  }
+  .req-box {
+    background: var(--paper);
+    border: 1px solid var(--warm-mid);
+    border-radius: 4px;
+    padding: 16px;
+    font-size: 14px;
+  }
+  .req-box strong {
+    display: block;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .scaffold-q {
+    margin: 8px 0;
+    padding-left: 16px;
+    border-left: 2px solid var(--warm-mid);
+    font-size: 14px;
+    color: #555;
+    font-style: italic;
+  }
+
+  /* ── KEY TERMS ── */
+  .term-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 14px;
+    margin: 24px 0;
+  }
+  .term-box {
+    background: white;
+    border: 1.5px solid var(--warm-mid);
+    border-radius: 4px;
+    padding: 16px 18px;
+  }
+  .term-box dt {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--accent);
+    margin-bottom: 6px;
+  }
+  .term-box dd { font-size: 14px; color: #444; line-height: 1.5; }
+
+  /* ── SCALING VIZ ── */
+  .scaling-viz {
+    background: var(--ink);
+    color: var(--paper);
+    border-radius: 4px;
+    padding: 36px;
+    margin: 32px 0;
+  }
+  .scaling-viz h3 { margin-top: 0; color: var(--paper); }
+  .scale-bars { margin: 24px 0; }
+  .scale-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .scale-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: #999;
+    width: 110px;
+    flex-shrink: 0;
+    text-align: right;
+    line-height: 1.3;
+  }
+  .scale-bar-wrap {
+    flex: 1;
+    background: rgba(255,255,255,0.08);
+    border-radius: 2px;
+    height: 22px;
+    overflow: hidden;
+  }
+  .scale-bar {
+    height: 100%;
+    border-radius: 2px;
+    display: flex;
+    align-items: center;
+    padding-left: 10px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: rgba(255,255,255,0.8);
+    animation: grow 1.2s ease-out forwards;
+    transform-origin: left;
+  }
+  @keyframes grow { from { width: 0 !important; } }
+  .scale-note { font-size: 13px; color: #888; font-style: italic; }
+
+  /* ── FOOTER ── */
+  footer {
+    background: var(--tab-bg);
+    color: #666;
+    text-align: center;
+    padding: 28px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.06em;
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 680px) {
+    .two-col, .eliza-grid, .requirements, .eliza-verdict { grid-template-columns: 1fr; }
+    .hero, .minsky-block, .content-wrap, .bitter-block { padding-left: 24px; padding-right: 24px; }
+    .pamphlet-wrap { padding: 0 20px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <button class="tab-btn active" onclick="showTab('main')">The Story</button>
+  <button class="tab-btn" onclick="showTab('researchers')">Researchers</button>
+  <button class="tab-btn" onclick="showTab('videos')">Watch</button>
+  <button class="tab-btn" onclick="showTab('read')">Read</button>
+  <button class="tab-btn" onclick="showTab('pamphlet')">Pamphlet Task</button>
+</nav>
+
+<!-- ═══════════════════════════════════════════════ MAIN TAB -->
+<div id="tab-main" class="tab-panel active">
+
+  <!-- HERO -->
+  <div class="hero">
+    <p class="hero-eyebrow">Module 1 · Algorithms</p>
+    <h1>How Machines<br>Learned to <em>Think</em></h1>
+    <p class="hero-sub">Seven decades of dead ends, breakthroughs, and billion-dollar bets — and the two fundamentally different philosophies at the heart of it all.</p>
+  </div>
+
+  <!-- MINSKY QUOTE -->
+  <div class="minsky-block">
+    <blockquote>
+      In from three to eight years we will have a machine with the general intelligence of an average human being. I mean a machine that will be able to read Shakespeare, grease a car, play office politics, tell a joke, have a fight.
+    </blockquote>
+    <p class="quote-meta">— MARVIN MINSKY, MIT AI Lab co-founder, 1970</p>
+  </div>
+  <div class="tension-banner content-wrap" style="max-width:100%; padding:20px 60px;">
+    <strong>The big question:</strong> This was said in 1970. It's now 2025 — 55 years later. We have machines that can do some of these things. Why did it take so long? What did the smartest computer scientists in the world get wrong?
+  </div>
+
+  <div class="content-wrap">
+
+    <!-- WHAT IS AN ALGORITHM -->
+    <section class="module">
+      <p class="section-label">Start here</p>
+      <h2>What Even Is an Algorithm?</h2>
+      <p>The word sounds intimidating, but an algorithm is just <strong>a set of step-by-step instructions for accomplishing a task</strong>. That's it. Your morning routine is an algorithm. A recipe is an algorithm. The directions Google Maps gives you are an algorithm. Your brain runs algorithms all day.</p>
+      <p>The key thing to understand: algorithms aren't magic. They're just instructions. The interesting question is: <em>who writes the instructions?</em> And what happens when the world is too complicated to write instructions for everything?</p>
+
+      <div class="term-grid">
+        <div class="term-box">
+          <dt>Algorithm</dt>
+          <dd>A step-by-step set of instructions for solving a problem. Can be written in English, code, or pictures.</dd>
+        </div>
+        <div class="term-box">
+          <dt>Code</dt>
+          <dd>An algorithm written in a specific programming language (like Python or Java). The same idea, different language.</dd>
+        </div>
+        <div class="term-box">
+          <dt>Parameter</dt>
+          <dd>An adjustable value inside a neural network — the "knobs" the system turns as it learns. GPT-3 has 175 billion of them.</dd>
+        </div>
+        <div class="term-box">
+          <dt>Brittleness</dt>
+          <dd>When an AI system only works in the specific conditions it was programmed for, and breaks the moment something unexpected happens.</dd>
+        </div>
+      </div>
+    </section>
+
+    <!-- TWO FAMILIES -->
+    <section class="module">
+      <p class="section-label">The core conflict</p>
+      <h2>Two Philosophies. One Winner.</h2>
+      <p>For most of AI's history, researchers were divided into two camps — two fundamentally different answers to the question: <em>how do you create machine intelligence?</em></p>
+
+      <div class="two-col">
+        <div class="concept-card symbolic">
+          <p class="card-tag blue">Approach 1 · 1950s–1980s</p>
+          <h3>Symbolic AI</h3>
+          <p>Write rules for everything. Program every fact, every exception, every logical step. Intelligence is logic, so if you program enough logic, you get intelligence.</p>
+          <div class="metaphor"><strong>The metaphor:</strong> Building a robot by writing an instruction manual. Every situation gets its own rule. The manual never ends.</div>
+          <div class="pro-con">
+            <span class="pro">✓ Works brilliantly in controlled environments</span>
+            <span class="pro">✓ Logical, explainable, predictable</span>
+            <span class="con">✗ Shatters on contact with the real world</span>
+            <span class="con">✗ Humans can't write rules for everything</span>
+            <span class="con">✗ Doesn't scale — more rules = more problems</span>
+          </div>
+        </div>
+        <div class="concept-card neural">
+          <p class="card-tag red">Approach 2 · 1958–present</p>
+          <h3>Neural Networks</h3>
+          <p>Don't write rules. Build a system that <em>learns</em> from examples. Show it enough data, let it adjust millions of connections, and patterns emerge.</p>
+          <div class="metaphor"><strong>The metaphor:</strong> Instead of writing instructions, you grow a brain — feed it experiences and let it figure out the patterns itself.</div>
+          <div class="pro-con">
+            <span class="pro">✓ Handles messy, real-world complexity</span>
+            <span class="pro">✓ Gets dramatically better with more data and compute</span>
+            <span class="con">✗ Spent decades being ignored and underfunded</span>
+            <span class="con">✗ Hard to explain <em>why</em> it makes decisions</span>
+            <span class="con">✗ Needs massive amounts of data and computing power</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ELIZA -->
+    <section class="module">
+      <p class="section-label">1966 · Symbolic AI's most famous creation</p>
+      <h2>Meet ELIZA — The World's First Chatbot</h2>
+      <p>In 1966, MIT computer scientist Joseph Weizenbaum created <strong>ELIZA</strong>, a program that simulated a psychotherapist by using simple pattern-matching rules. It was symbolic AI at its most impressive — and its most revealing.</p>
+
+      <div class="eliza-grid">
+        <div class="eliza-demo">
+          <div class="eliza-line">ELIZA: How do you do. Please tell me your problem.</div>
+          <br>
+          <div class="user-line">USER: I am unhappy.</div>
+          <br>
+          <div class="eliza-line">ELIZA: Do you think coming here will help you not to be unhappy?</div>
+          <br>
+          <div class="user-line">USER: I need some help.</div>
+          <br>
+          <div class="eliza-line">ELIZA: What would it mean to you if you got some help?</div>
+          <br>
+          <div class="user-line">USER: Perhaps I could learn to get along with my mother.</div>
+          <br>
+          <div class="eliza-line">ELIZA: Tell me more about your family.</div>
+          <br>
+          <div class="prompt">[ELIZA has no understanding. It spots keywords — "unhappy," "mother" — and applies rules like "if they mention family, ask about family."]</div>
+        </div>
+        <div>
+          <p>ELIZA convinced users it understood them — even when Weizenbaum told them it was just pattern-matching. His own secretary reportedly asked him to leave the room so she could talk to it privately. This shocked him deeply. He spent the rest of his career warning about the dangers of people over-trusting computers.</p>
+          <p>ELIZA is a perfect window into what symbolic AI could and couldn't do.</p>
+          <div class="eliza-verdict">
+            <div class="verdict-box good">
+              <strong>What it showed</strong>
+              Even simple rules could create convincing conversation. Humans are wired to project understanding onto things that seem to respond intelligently.
+            </div>
+            <div class="verdict-box bad">
+              <strong>What it revealed</strong>
+              ELIZA understood nothing. It had no model of the world. Ask it a question it wasn't programmed for, and it fell apart completely. Classic brittleness.
+            </div>
+          </div>
+          <p style="font-size:14px; color: var(--muted);">The "ELIZA effect" — the tendency to assume computers understand more than they do — is still studied today, especially as AI becomes more sophisticated.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TIMELINE -->
+    <section class="module">
+      <p class="section-label">Interactive timeline</p>
+      <h2>The Road to Modern AI</h2>
+      <p>Click each event to expand it. Notice the pattern: big promises, then collapse, then quiet breakthroughs by believers who refused to give up.</p>
+
+      <div class="timeline">
+
+        <div class="tl-item pioneer" onclick="toggleTl(this)">
+          <div class="tl-dot"></div>
+          <div class="tl-header">
+            <span class="tl-year">1950</span>
+            <span class="tl-title">Turing asks: "Can machines think?"</span>
+            <span class="tl-toggle">+</span>
+          </div>
+          <div class="tl-body">
+            <span class="tag tag-pioneer">Pioneer</span>
+            <p>Alan Turing publishes "Computing Machinery and Intelligence," proposing the famous <strong>Turing Test</strong>: if a machine can fool a human into thinking it's human, does that count as thinking? He predicted that by 2000, machines would pass the test. It took longer than expected — but it changed how the world thought about intelligence and machines.</p>
+            <p>Turing was also one of the first to suggest that instead of programming adult-level intelligence, you might do better to simulate a child's mind and teach it. A radical idea in 1950 — and basically what modern AI does.</p>
+          </div>
+        </div>
+
+        <div class="tl-item pioneer" onclick="toggleTl(this)">
+          <div class="tl-dot"></div>
+          <div class="tl-header">
+            <span class="tl-year">1956</span>
+            <span class="tl-title">The Dartmouth Conference — AI is born</span>
+            <span class="tl-toggle">+</span>
+          </div>
+          <div class="tl-body">
+            <span class="tag tag-pioneer">Pioneer</span>
+            <p><strong>John McCarthy</strong> coins the term "Artificial Intelligence" and organises a summer workshop at Dartmouth College with Minsky, Newell, and Simon. They believe they can crack human-level AI in one summer. They don't — but they launch a field. The optimism is extraordinary. The gap between that optimism and reality will cause the first AI winter.</p>
+          </div>
+        </div>
+
+        <div class="tl-item pioneer" onclick="toggleTl(this)">
+          <div class="tl-dot"></div>
+          <div class="tl-header">
+            <span class="tl-year">1958</span>
+            <span class="tl-title">Rosenblatt's Perceptron — machines that learn</span>
+            <span class="tl-toggle">+</span>
+          </div>
+          <div class="tl-body">
+            <span class="tag tag-rebel">Rebel Idea</span>
+            <p>Frank Rosenblatt builds the <strong>Perceptron</strong> — a machine that adjusts itself based on mistakes, just like the brain might. It can learn to classify images. The <em>New York Times</em> says it's the "embryo" of a machine that "will be able to walk, talk, see, write, reproduce itself." The Navy funds it enthusiastically.</p>
+            <p><strong>How it works (simplified):</strong> Imagine deciding whether to go to a party. You weigh factors: Are friends going? (very important) Is it far? (less important). Add up the weights, and if the total passes a threshold, you go. The perceptron does the same with data — and when it's wrong, it automatically adjusts the weights.</p>
+          </div>
+        </div>
+
+        <div class="tl-item pioneer" onclick="toggleTl(this)">
+          <div class="tl-dot"></div>
+          <div class="tl-header">
+            <span class="tl-year">1966</span>
+            <span class="tl-title">ELIZA — the world's first chatbot</span>
+            <span class="tl-toggle">+</span>
+          </div>
+          <div class="tl-body">
+            <span class="tag tag-pioneer">Symbolic AI</span>
+            <p>Joseph Weizenbaum builds ELIZA, a program that mimics a psychotherapist using simple pattern-matching rules. Users become emotionally attached despite knowing it's a program. Weizenbaum is disturbed — he intended to demonstrate the emptiness of such interactions, but people found them meaningful. He later writes <em>Computer Power and Human Reason</em>, a warning about over-trusting machines.</p>
+          </div>
+        </div>
+
+        <div class="tl-item winter" onclick="toggleTl(this)">
+          <div class="tl-dot"></div>
+          <div class="tl-header">
+            <span class="tl-year">1969</span>
+            <span class="tl-title">Minsky & Papert crush the Perceptron</span>
+            <span class="tl-toggle">+</span>
+          </div>
+          <div class="tl-body">
+            <span class="tag tag-winter">Setback</span>
+            <p>Marvin Minsky and Seymour Papert publish <em>Perceptrons</em>, a book that proves mathematically that single-layer perceptrons can't solve even simple problems. Funding for neural networks dries up almost overnight. Frank Rosenblatt dies in a boating accident two years later, unable to defend his work.</p>
+            <p>What Minsky and Papert missed — or downplayed — was that <em>multi-layer</em> networks could solve these problems. But without the computing power to prove it, the point seemed purely theoretical. This was the beginning of neural networks' long winter.</p>
+          </div>
+        </div>
+
+        <div class="tl-item winter" onclick="toggleTl(this)">
+          <div class="tl-dot"></div>
+          <div class="tl-header">
+            <span class="tl-year">1974</span>
+            <span class="tl-title">First AI Winter — the promises collapse</span>
+            <span class="tl-toggle">+</span>
+          </div>
+          <div class="tl-body">
+            <span class="tag tag-winter">AI Winter</span>
+            <p>The 1960s predictions fail to materialise. British mathematician James Lighthill is asked to review AI for the UK government. His report is scathing — he calls it an "utter failure to achieve its grandiose objectives." Funding collapses in the UK and US. The gap between Minsky's promises and reality is too large to ignore.</p>
+            <p>The problem wasn't that researchers were stupid. It was that <strong>symbolic AI hit a wall</strong>: the real world was too complicated to encode into rules. The "common sense problem" — how do you write a rule for every obvious fact a human knows? — turned out to be effectively unsolvable by hand.</p>
+          </div>
+        </div>
+
+        <div class="tl-item winter" onclick="toggleTl(this)">
+          <div class="tl-dot"></div>
+          <div class="tl-header">
+            <span class="tl-year">1987</span>
+            <span class="tl-title">Second AI Winter — expert systems collapse</span>
+            <span class="tl-toggle">+</span>
+          </div>
+          <div class="tl-body">
+            <span class="tag tag-winter">AI Winter</span>
+            <p>The 1980s saw a boom in "expert systems" — programs containing thousands of rules encoded from human specialists. Companies spent over $1 billion. Then the systems proved too expensive to maintain, too brittle for real use. When cheap general computers matched specialised AI hardware, the market collapsed.</p>
+            <p>By the early 1990s, "AI" was almost a dirty word. Researchers rebranded: "machine learning," "intelligent systems," "computational intelligence" — anything to avoid the stigma. This is worth remembering the next time you hear sweeping AI promises.</p>
+          </div>
+        </div>
+
+        <div class="tl-item rebel" onclick="toggleTl(this)">
+          <div class="tl-dot"></div>
+          <div class="tl-header">
+            <span class="tl-year">1986</span>
+            <span class="tl-title">Backpropagation — the algorithm that saves neural networks</span>
+            <span class="tl-toggle">+</span>
+          </div>
+          <div class="tl-body">
+            <span class="tag tag-rebel">Quiet Breakthrough</span>
+            <p><strong>Geoffrey Hinton</strong> and colleagues publish a practical method for training multi-layer neural networks called <strong>backpropagation</strong>. It's a way to tell every connection in the network "you were too strong" or "you were too weak," and adjust accordingly. This had been theorised before, but now it actually worked on real problems.</p>
+            <p>Almost nobody cared. The AI winters had made neural networks unfashionable. Hinton, LeCun, and Bengio kept working anyway — for two more decades, mostly ignored.</p>
+          </div>
+        </div>
+
+        <div class="tl-item breakthrough" onclick="toggleTl(this)">
+          <div class="tl-dot"></div>
+          <div class="tl-header">
+            <span class="tl-year">2012</span>
+            <span class="tl-title">AlexNet — the earthquake that changed everything</span>
+            <span class="tl-toggle">+</span>
+          </div>
+          <div class="tl-body">
+            <span class="tag tag-breakthrough">Breakthrough</span>
+            <p>Alex Krizhevsky, Ilya Sutskever, and Geoffrey Hinton enter ImageNet — a competition to classify 14 million images. Previous winners achieve ~26% error rates. AlexNet scores <strong>15.3%</strong> — almost 11 points better. It's like someone running the 100m in 5 seconds when everyone else is stuck at 10.</p>
+            <p>Trained on two gaming graphics cards (GPUs) in Krizhevsky's bedroom. Three forces converged: <strong>GPUs</strong> (gaming hardware repurposed for AI), <strong>big data</strong> (internet-scale datasets), and <strong>algorithmic improvements</strong> (ReLU, dropout, backpropagation). Remove any one, and it doesn't happen.</p>
+            <p>Within months, every major tech company pivoted to deep learning. The symbolic AI era was over.</p>
+          </div>
+        </div>
+
+        <div class="tl-item breakthrough" onclick="toggleTl(this)">
+          <div class="tl-dot"></div>
+          <div class="tl-header">
+            <span class="tl-year">2017</span>
+            <span class="tl-title">"Attention Is All You Need" — the Transformer arrives</span>
+            <span class="tl-toggle">+</span>
+          </div>
+          <div class="tl-body">
+            <span class="tag tag-breakthrough">Breakthrough</span>
+            <p>Eight Google researchers publish a paper that introduces the <strong>Transformer architecture</strong> — the foundation of ChatGPT, Claude, Gemini, and every modern large language model. Instead of processing language word by word, it processes everything at once using an "attention mechanism" that figures out how every word relates to every other word.</p>
+            <p>This is Module 2. Come back after the next lesson.</p>
+          </div>
+        </div>
+
+        <div class="tl-item breakthrough" onclick="toggleTl(this)">
+          <div class="tl-dot"></div>
+          <div class="tl-header">
+            <span class="tl-year">2022</span>
+            <span class="tl-title">ChatGPT — 1 million users in 5 days</span>
+            <span class="tl-toggle">+</span>
+          </div>
+          <div class="tl-body">
+            <span class="tag tag-breakthrough">The Moment</span>
+            <p>OpenAI quietly releases ChatGPT on November 30, 2022. No advertising. A blog post. Within 5 days: 1 million users. Within 2 months: 100 million users — the fastest-growing consumer application in history. Netflix took 3.5 years to hit the same milestone.</p>
+            <p>The underlying technology had existed for months. What changed was a technique called <strong>RLHF</strong> (Reinforcement Learning from Human Feedback) — human workers ranking responses to teach the model to be helpful, not just accurate. Previous AI felt like talking to a database. ChatGPT felt like talking to someone who wanted to help.</p>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- THE CHESS STORY -->
+    <section class="module">
+      <p class="section-label">The chess story · Why scale beats cleverness</p>
+      <h2>The Bitter Lesson</h2>
+      <p>The best illustration of why neural networks won comes from chess. And it has a lesson that still stings for a lot of AI researchers.</p>
+
+      <div class="two-col" style="margin-bottom: 24px;">
+        <div class="concept-card" style="border-top: 4px solid var(--accent2);">
+          <p class="card-tag blue">1997</p>
+          <h3>Deep Blue</h3>
+          <p>IBM's chess computer defeats world champion Garry Kasparov. How? Thousands of expert-encoded chess rules, opening books compiled by grandmasters, and brute-force search of millions of positions per second. Human knowledge, manually programmed.</p>
+          <div class="metaphor"><strong>Approach:</strong> Hire the world's best chess players, write down everything they know, program it all in.</div>
+        </div>
+        <div class="concept-card" style="border-top: 4px solid var(--accent);">
+          <p class="card-tag red">2017</p>
+          <h3>AlphaZero</h3>
+          <p>DeepMind's neural network is given only the rules of chess — no strategy, no openings, no grandmaster knowledge. It plays itself for 4 hours. Then it crushes every chess engine in the world, including Deep Blue's descendants, developing strategies no human had ever conceived.</p>
+          <div class="metaphor"><strong>Approach:</strong> Give it compute and data (games against itself). Let patterns emerge.</div>
+        </div>
+      </div>
+
+      <div class="bitter-block">
+        <blockquote>
+          The biggest lesson that can be read from 70 years of AI research is that general methods that leverage computation are ultimately the most effective, and by a large margin.
+        </blockquote>
+        <p class="attribution">— RICH SUTTON, "The Bitter Lesson," 2019 · <a href="http://www.incompleteideas.net/IncIdeas/BitterLesson.html" target="_blank">Read the full essay →</a></p>
+        <div class="why-bitter">
+          <strong>Why "bitter"?</strong> Because researchers spent decades carefully encoding human expertise into AI systems — chess strategies, grammar rules, medical knowledge — only to watch simple systems that could use <em>more compute</em> crush them all. The human knowledge wasn't useless, but it couldn't compete with scale. That's a painful lesson if you've spent your career encoding knowledge by hand.
+        </div>
+      </div>
+    </section>
+
+    <!-- WHY SCALE WORKS -->
+    <section class="module">
+      <p class="section-label">Why neural networks won</p>
+      <h2>Scale Beats Cleverness — Every Time</h2>
+      <p>Symbolic AI hits walls because adding more rules creates more problems — conflicts, edge cases, maintenance nightmares. Neural networks follow a different pattern entirely.</p>
+
+      <div class="scaling-viz">
+        <h3 style="font-family: 'DM Serif Display', serif; margin-bottom: 6px;">Model Size Over Time</h3>
+        <p style="color: #888; font-size: 13px; margin-bottom: 20px;">Parameters = the adjustable "knobs" a neural network learns from data</p>
+        <div class="scale-bars">
+          <div class="scale-row">
+            <span class="scale-label">AlexNet<br>2012</span>
+            <div class="scale-bar-wrap"><div class="scale-bar" style="width:3%; background: var(--accent2);">60M</div></div>
+          </div>
+          <div class="scale-row">
+            <span class="scale-label">GPT-1<br>2018</span>
+            <div class="scale-bar-wrap"><div class="scale-bar" style="width:6%; background: var(--accent2);">117M</div></div>
+          </div>
+          <div class="scale-row">
+            <span class="scale-label">GPT-2<br>2019</span>
+            <div class="scale-bar-wrap"><div class="scale-bar" style="width:12%; background: #6a8fbf);">1.5B</div></div>
+          </div>
+          <div class="scale-row">
+            <span class="scale-label">GPT-3<br>2020</span>
+            <div class="scale-bar-wrap"><div class="scale-bar" style="width:55%; background: var(--gold);">175B</div></div>
+          </div>
+          <div class="scale-row">
+            <span class="scale-label">Est. frontier<br>2024</span>
+            <div class="scale-bar-wrap"><div class="scale-bar" style="width:97%; background: var(--accent);">~1T+</div></div>
+          </div>
+        </div>
+        <p class="scale-note">Training GPT-3 cost ~$4.6 million and would have taken 355 years on a single GPU. OpenAI used thousands in parallel.</p>
+      </div>
+
+      <p>This predictable improvement with scale is called <strong>power laws</strong> — double your compute, get a predictable improvement. This meant the path forward wasn't cleverness. It was engineering: go bigger, get better. That's a solvable problem — if you have the money.</p>
+      <p>And along the way, something strange started happening. Abilities that small models completely lacked — doing maths, reasoning step by step, translating between languages — just <em>appeared</em> once models crossed certain size thresholds. Nobody programmed them. They <strong>emerged</strong>.</p>
+    </section>
+
+  </div><!-- /content-wrap -->
+</div><!-- /tab-main -->
+
+<!-- ═══════════════════════════════════════════════ RESEARCHERS TAB -->
+<div id="tab-researchers" class="tab-panel">
+  <div class="hero" style="padding-bottom: 40px;">
+    <p class="hero-eyebrow">The People</p>
+    <h1>Researchers &<br><em>Rebels</em></h1>
+    <p class="hero-sub">The people who built AI, fought over it, and refused to give up on it during the winters.</p>
+  </div>
+  <div class="content-wrap" style="padding-top: 48px;">
+    <div class="researchers-grid">
+
+      <div class="researcher-card">
+        <div class="researcher-img" style="background: #1a2a3a; color: #6a9fbf; font-family: 'DM Serif Display', serif; font-size: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;">
+          <span style="font-size: 40px;">🎓</span>Alan Turing
+        </div>
+        <div class="researcher-info">
+          <h4>Alan Turing</h4>
+          <p class="years">1912–1954 · Father of Computer Science</p>
+          <p>Proposed the Turing Test in 1950. Broke Nazi codes in WWII. The first person to seriously ask whether machines could think — and how you'd know if they could.</p>
+          <div class="researcher-links">
+            <a href="https://www.youtube.com/watch?v=VTlQ_8G9imE" target="_blank" class="chip chip-red">Watch ↗</a>
+            <a href="https://plato.stanford.edu/entries/turing/" target="_blank" class="chip chip-blue">Read ↗</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="researcher-card">
+        <div class="researcher-img" style="background: #2a1a1a; color: #bf6a5a; font-family: 'DM Serif Display', serif; font-size: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;">
+          <span style="font-size: 40px;">🧠</span>Marvin Minsky
+        </div>
+        <div class="researcher-info">
+          <h4>Marvin Minsky</h4>
+          <p class="years">1927–2016 · MIT AI Lab co-founder</p>
+          <p>A brilliant, wildly optimistic pioneer of symbolic AI. His 1970 prediction launched this module. His 1969 book on Perceptrons nearly killed neural networks. A complicated legacy.</p>
+          <div class="researcher-links">
+            <a href="https://www.youtube.com/watch?v=vDf5FEIJCUI" target="_blank" class="chip chip-red">Watch ↗</a>
+            <a href="https://web.media.mit.edu/~minsky/" target="_blank" class="chip chip-blue">Archive ↗</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="researcher-card">
+        <div class="researcher-img" style="background: #1a2a1a; color: #6abf8a; font-family: 'DM Serif Display', serif; font-size: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;">
+          <span style="font-size: 40px;">🔗</span>Geoffrey Hinton
+        </div>
+        <div class="researcher-info">
+          <h4>Geoffrey Hinton</h4>
+          <p class="years">b. 1947 · "Godfather of Deep Learning"</p>
+          <p>Kept working on neural networks for decades while almost everyone else gave up. Won the 2024 Nobel Prize in Physics. Left Google in 2023 to speak freely about AI risks.</p>
+          <div class="researcher-links">
+            <a href="https://www.youtube.com/watch?v=qpoRO378qRY" target="_blank" class="chip chip-red">Nobel lecture ↗</a>
+            <a href="https://www.youtube.com/watch?v=N1TEjTeQeg0" target="_blank" class="chip chip-blue">60 Minutes ↗</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="researcher-card">
+        <div class="researcher-img" style="background: #1a1a2a; color: #8a6abf; font-family: 'DM Serif Display', serif; font-size: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;">
+          <span style="font-size: 40px;">👁️</span>Yann LeCun
+        </div>
+        <div class="researcher-info">
+          <h4>Yann LeCun</h4>
+          <p class="years">b. 1960 · Meta's Chief AI Scientist</p>
+          <p>Godfather of deep learning. Pioneer of convolutional neural networks (how AI sees images). Now the field's loudest contrarian — skeptical that current language models are on the path to human intelligence.</p>
+          <div class="researcher-links">
+            <a href="https://www.youtube.com/watch?v=SGSOCuByo24" target="_blank" class="chip chip-red">TED Talk ↗</a>
+            <a href="https://twitter.com/ylecun" target="_blank" class="chip chip-blue">Twitter ↗</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="researcher-card">
+        <div class="researcher-img" style="background: #2a2a1a; color: #bfb06a; font-family: 'DM Serif Display', serif; font-size: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;">
+          <span style="font-size: 40px;">❄️</span>Yoshua Bengio
+        </div>
+        <div class="researcher-info">
+          <h4>Yoshua Bengio</h4>
+          <p class="years">b. 1964 · Godfather of Deep Learning</p>
+          <p>The third "godfather," based in Montreal. Known for fundamental work on sequence learning and attention (a precursor to Transformers). Now one of the most vocal advocates for AI safety research.</p>
+          <div class="researcher-links">
+            <a href="https://www.youtube.com/watch?v=zlup1I3B0v8" target="_blank" class="chip chip-red">Watch ↗</a>
+            <a href="https://yoshuabengio.org" target="_blank" class="chip chip-blue">Website ↗</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="researcher-card">
+        <div class="researcher-img" style="background: #2a1a2a; color: #bf6abf; font-family: 'DM Serif Display', serif; font-size: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;">
+          <span style="font-size: 40px;">📸</span>Fei-Fei Li
+        </div>
+        <div class="researcher-info">
+          <h4>Fei-Fei Li</h4>
+          <p class="years">b. 1976 · Stanford AI Lab</p>
+          <p>Created ImageNet — the 14-million image dataset that enabled the 2012 AlexNet breakthrough. Without her years of painstaking data collection, the deep learning revolution may not have happened when it did.</p>
+          <div class="researcher-links">
+            <a href="https://www.youtube.com/watch?v=40riCqvRoMs" target="_blank" class="chip chip-red">TED Talk ↗</a>
+            <a href="https://profiles.stanford.edu/fei-fei-li" target="_blank" class="chip chip-blue">Profile ↗</a>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════ VIDEOS TAB -->
+<div id="tab-videos" class="tab-panel">
+  <div class="hero" style="padding-bottom: 40px;">
+    <p class="hero-eyebrow">Watch</p>
+    <h1>Videos Worth<br><em>Your Time</em></h1>
+    <p class="hero-sub">Curated videos that explain the concepts from this module clearly — from beginner-friendly to genuinely deep.</p>
+  </div>
+  <div class="content-wrap" style="padding-top: 48px;">
+
+    <h3 style="font-family: 'DM Mono', monospace; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 20px;">Start Here</h3>
+    <div class="video-grid">
+
+      <a class="video-card" href="https://www.youtube.com/watch?v=aircAruvnKk" target="_blank">
+        <div class="video-thumb">
+          <img src="https://img.youtube.com/vi/aircAruvnKk/hqdefault.jpg" alt="But what is a neural network?">
+          <div class="play-btn"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>
+        </div>
+        <div class="video-meta">
+          <p class="channel">3Blue1Brown</p>
+          <h4>But what is a neural network?</h4>
+          <p>The most beautifully explained introduction to neural networks. Animations make the maths invisible. Start here.</p>
+        </div>
+      </a>
+
+      <a class="video-card" href="https://www.youtube.com/watch?v=R9OHn5ZF4Uo" target="_blank">
+        <div class="video-thumb">
+          <img src="https://img.youtube.com/vi/R9OHn5ZF4Uo/hqdefault.jpg" alt="Crash Course AI">
+          <div class="play-btn"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>
+        </div>
+        <div class="video-meta">
+          <p class="channel">Crash Course AI</p>
+          <h4>What is Artificial Intelligence?</h4>
+          <p>Fast-paced, fun overview of what AI actually means and where it came from. Good for the big picture.</p>
+        </div>
+      </a>
+
+      <a class="video-card" href="https://www.youtube.com/watch?v=fOGdb1CTu5c" target="_blank">
+        <div class="video-thumb">
+          <img src="https://img.youtube.com/vi/fOGdb1CTu5c/hqdefault.jpg" alt="AlphaGo documentary">
+          <div class="play-btn"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>
+        </div>
+        <div class="video-meta">
+          <p class="channel">DeepMind</p>
+          <h4>AlphaGo — The Movie</h4>
+          <p>Feature documentary about DeepMind's Go-playing AI. Captures the human drama behind the chess/Go analogy perfectly.</p>
+        </div>
+      </a>
+
+    </div>
+
+    <h3 style="font-family: 'DM Mono', monospace; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin: 40px 0 20px;">Go Deeper</h3>
+    <div class="video-grid">
+
+      <a class="video-card" href="https://www.youtube.com/watch?v=qpoRO378qRY" target="_blank">
+        <div class="video-thumb">
+          <img src="https://img.youtube.com/vi/qpoRO378qRY/hqdefault.jpg" alt="Hinton Nobel Lecture">
+          <div class="play-btn"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>
+        </div>
+        <div class="video-meta">
+          <p class="channel">Nobel Prize</p>
+          <h4>Geoffrey Hinton's Nobel Lecture</h4>
+          <p>The godfather of deep learning tells the whole story himself. Surprisingly accessible for a Nobel lecture.</p>
+        </div>
+      </a>
+
+      <a class="video-card" href="https://www.youtube.com/watch?v=SGSOCuByo24" target="_blank">
+        <div class="video-thumb">
+          <img src="https://img.youtube.com/vi/SGSOCuByo24/hqdefault.jpg" alt="Yann LeCun TED">
+          <div class="play-btn"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>
+        </div>
+        <div class="video-meta">
+          <p class="channel">TED</p>
+          <h4>Yann LeCun: How AI Could Save (Not Destroy) the World</h4>
+          <p>The field's most prominent contrarian explains why he thinks everyone else is wrong about what AI can and can't do.</p>
+        </div>
+      </a>
+
+      <a class="video-card" href="https://www.youtube.com/watch?v=40riCqvRoMs" target="_blank">
+        <div class="video-thumb">
+          <img src="https://img.youtube.com/vi/40riCqvRoMs/hqdefault.jpg" alt="Fei-Fei Li TED">
+          <div class="play-btn"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>
+        </div>
+        <div class="video-meta">
+          <p class="channel">TED</p>
+          <h4>Fei-Fei Li: How We Teach Computers to Understand Pictures</h4>
+          <p>The creator of ImageNet explains how giving AI eyes required years of quiet, unglamorous data work.</p>
+        </div>
+      </a>
+
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════ READ TAB -->
+<div id="tab-read" class="tab-panel">
+  <div class="hero" style="padding-bottom: 40px;">
+    <p class="hero-eyebrow">Read</p>
+    <h1>Go Further,<br><em>Read More</em></h1>
+    <p class="hero-sub">Articles, essays, and blogs that go deeper — from beginner-friendly explainers to primary sources.</p>
+  </div>
+  <div class="content-wrap" style="padding-top: 48px;">
+
+    <h3 style="font-family: 'DM Mono', monospace; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px;">Primary Sources</h3>
+    <div class="reading-list">
+      <a class="reading-item" href="http://www.incompleteideas.net/IncIdeas/BitterLesson.html" target="_blank">
+        <span class="reading-icon">📄</span>
+        <div class="reading-info">
+          <p class="source">Rich Sutton · 2019</p>
+          <h4>The Bitter Lesson</h4>
+          <p>The most important short essay in modern AI. 1,200 words that explain why scale always wins. Read it — it takes 5 minutes.</p>
+        </div>
+      </a>
+      <a class="reading-item" href="https://www.cs.toronto.edu/~fritz/absps/pdp2.pdf" target="_blank">
+        <span class="reading-icon">📄</span>
+        <div class="reading-info">
+          <p class="source">Rumelhart, Hinton, Williams · 1986</p>
+          <h4>Learning Representations by Back-propagating Errors</h4>
+          <p>The original backpropagation paper. Dense, but look at the diagrams — this is what saved neural networks.</p>
+        </div>
+      </a>
+    </div>
+
+    <h3 style="font-family: 'DM Mono', monospace; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin: 36px 0 8px;">Accessible Explainers</h3>
+    <div class="reading-list">
+      <a class="reading-item" href="https://waitbutwhy.com/2015/01/artificial-intelligence-revolution-1.html" target="_blank">
+        <span class="reading-icon">📖</span>
+        <div class="reading-info">
+          <p class="source">Wait But Why · Tim Urban</p>
+          <h4>The AI Revolution: The Road to Superintelligence</h4>
+          <p>Long, funny, genuinely mind-expanding. The best popular writing about where AI is going and why it matters. Part 1 of 2.</p>
+        </div>
+      </a>
+      <a class="reading-item" href="https://www.technologyreview.com/2023/02/14/1067869/chatgpt-history-ai-industry/" target="_blank">
+        <span class="reading-icon">📰</span>
+        <div class="reading-info">
+          <p class="source">MIT Technology Review</p>
+          <h4>ChatGPT Is Everywhere. Here's Where It Came From.</h4>
+          <p>A clear, journalistic account of the path from early neural networks to the ChatGPT moment.</p>
+        </div>
+      </a>
+      <a class="reading-item" href="https://www.bbc.co.uk/news/technology-65855333" target="_blank">
+        <span class="reading-icon">📰</span>
+        <div class="reading-info">
+          <p class="source">BBC News</p>
+          <h4>Geoffrey Hinton: AI Godfather Warns of Dangers</h4>
+          <p>The man who built modern AI explains why he left Google and what he's worried about. A good read for discussing ethics.</p>
+        </div>
+      </a>
+      <a class="reading-item" href="https://ig.ft.com/generative-ai/" target="_blank">
+        <span class="reading-icon">📊</span>
+        <div class="reading-info">
+          <p class="source">Financial Times (free)</p>
+          <h4>Generative AI: the Technology Reshaping Business</h4>
+          <p>Interactive, visual explainer with excellent charts showing scale, investment, and capability over time.</p>
+        </div>
+      </a>
+    </div>
+
+    <h3 style="font-family: 'DM Mono', monospace; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin: 36px 0 8px;">For the Curious</h3>
+    <div class="reading-list">
+      <a class="reading-item" href="https://www.newyorker.com/magazine/2021/04/19/the-deep-mind-of-demis-hassabis" target="_blank">
+        <span class="reading-icon">🗞️</span>
+        <div class="reading-info">
+          <p class="source">The New Yorker</p>
+          <h4>The Deep Mind of Demis Hassabis</h4>
+          <p>Profile of the DeepMind co-founder who wants to "solve intelligence, then use that to solve everything else." Reads like a novel.</p>
+        </div>
+      </a>
+      <a class="reading-item" href="https://www.wired.com/story/eight-google-employees-invented-modern-ai-transformers-paper/" target="_blank">
+        <span class="reading-icon">🗞️</span>
+        <div class="reading-info">
+          <p class="source">Wired</p>
+          <h4>8 Google Employees Invented Modern AI. Here's the Inside Story.</h4>
+          <p>The human story behind "Attention Is All You Need" — the paper that launched ChatGPT, Claude, and everything else.</p>
+        </div>
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════ PAMPHLET TAB -->
+<div id="tab-pamphlet" class="tab-panel">
+  <div class="pamphlet-wrap">
+    <div class="pamphlet-header">
+      <p class="eyebrow">Cumulative Assessment · Module 1 of 5</p>
+      <h2>The Story of AI Pamphlet</h2>
+      <p>Each module, you draft one panel of a pamphlet explaining AI to younger students. This is Panel 2: Algorithms.</p>
+    </div>
+    <div class="pamphlet-body">
+
+      <h3>What is this?</h3>
+      <p>By the end of all five modules, you'll have a complete pamphlet called <strong>"The Story of AI"</strong> — written for students 1–2 years younger than you. Each lesson contributes one panel. Today is Module 1, so you're drafting Panel 2.</p>
+      <p>This isn't graded — but it is the clearest test of whether you actually understood something. If you can explain it to a 13-year-old, you've got it.</p>
+
+      <div class="prompt-box">
+        <h3>Your Task — Panel 2: What is an Algorithm?</h3>
+        <p>Write a short explanation that helps a Year 9 student (13–14 years old) understand:</p>
+        <ul>
+          <li>What an algorithm actually is — in plain language</li>
+          <li>The two different approaches to making AI (rules vs. learning)</li>
+          <li>Why one approach eventually "won" over the other</li>
+          <li>At least one analogy or real-world example they'd recognise</li>
+        </ul>
+      </div>
+
+      <div class="requirements">
+        <div class="req-box">
+          <strong>Length</strong>
+          Maximum 150 words — it needs to fit on one pamphlet panel.
+        </div>
+        <div class="req-box">
+          <strong>Audience</strong>
+          13–14 year olds. No jargon without explanation. Assume they're smart but haven't seen this material.
+        </div>
+        <div class="req-box">
+          <strong>Format</strong>
+          Write your draft on paper or digitally. Keep it — you'll refine it and add to it across all 5 modules.
+        </div>
+        <div class="req-box">
+          <strong>The real test</strong>
+          Could someone who missed today's lesson understand this? If yes, you've nailed it.
+        </div>
+      </div>
+
+      <h3>Scaffolding questions — stuck? Try these</h3>
+      <div class="scaffold-q">How would you explain "algorithm" to your younger sibling without using the word "algorithm"?</div>
+      <div class="scaffold-q">What's a good metaphor for Symbolic AI? What everyday thing is it like?</div>
+      <div class="scaffold-q">Why did neural networks spend so long being ignored — and what finally changed?</div>
+      <div class="scaffold-q">What's the ONE key insight that explains why neural networks eventually won?</div>
+
+      <div style="margin-top: 36px; padding: 20px; background: var(--paper); border-radius: 4px; font-size: 14px; color: var(--muted);">
+        <strong style="color: var(--ink); display: block; margin-bottom: 8px;">Pamphlet Panel Map</strong>
+        Panel 1: Front cover (final assembly) · <strong>Panel 2: Algorithms ← you are here</strong> · Panel 3: Transformers (Module 2) · Panel 4: Compute (Module 3) · Panel 5: Data &amp; Bias (Module 4) · Panel 6: The Black Box (Module 5)
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<footer>
+  Module 1 · Algorithms · How Machines Learned to Think
+</footer>
+
+<script>
+  function showTab(name) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    event.currentTarget.classList.add('active');
+    window.scrollTo(0, 0);
+  }
+
+  function toggleTl(item) {
+    const wasOpen = item.classList.contains('open');
+    document.querySelectorAll('.tl-item.open').forEach(i => i.classList.remove('open'));
+    if (!wasOpen) item.classList.add('open');
+  }
+</script>
+</body>
+</html>
